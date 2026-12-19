@@ -45,9 +45,13 @@ Links to scan results
 
 [iperf3-amd64-win-openssl]()
 
-[iperf3-amd64-osx-13]()
+[iperf3-amd64-osx-15]()
 
-[iperf3-arm64-osx-14]()
+[iperf3-amd64-osx-26]()
+
+[iperf3-arm64-osx-15]()
+
+[iperf3-arm64-osx-26]()
 
 [iperf3-arm32v6]()
 
