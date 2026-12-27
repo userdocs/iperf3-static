@@ -379,10 +379,22 @@ Step 3: Under the Actions tab, enable workflows. The `check_new_release.yml` def
 
 ## Test Servers
 
-<https://github.com/R0GGER/public-iperf3-servers?tab=readme-ov-file#servers-per-continent>
+Public server list: <https://github.com/R0GGER/public-iperf3-servers?tab=readme-ov-file#servers-per-continent>
 
-Linux one liner for an example output of `./iperf3 -c speedtest.ip-projects.de` for a random Europe server
+The one-liners below automatically pick the nearest public `iperf3` server based on your IP geolocation (matching city and country, falling back to country) and run a **download** (`-R -P 4`) followed by an **upload** (`-P 4`) test.
 
-```shell
-./$(curl -sL https://db.iperf3serverlist.net/api/v1/db/public/shared-view/b111407c-43c4-48af-a828-301b698064a3/rows/export/csv | awk -F, 'NR>1 { print $1 }' | shuf -n1)
+### Linux / macOS (Bash)
+
+Requires `curl` and `jq`, run from the directory containing `./iperf3`:
+
+```bash
+IFS=$'\t' read -r h p city cc < <(curl -s https://export.iperf3serverlist.net/listed_iperf3_servers.json | jq -r --argjson m "$(curl -s https://ipinfo.io/json)" '([.[]|select(.SITE==$m.city and .COUNTRY==$m.country)] + [.[]|select(.COUNTRY==$m.country)]) | first // empty | [.["IP/HOST"], (if .PORT != "" then (.PORT | split("-")[0]) else "5201" end), .SITE, .COUNTRY] | @tsv') && { echo "Server: $h:$p ($city, $cc)"; echo "--- DOWNLOAD ---"; ./iperf3 -c "$h" -p "$p" -R -P 4; sleep 2; echo "--- UPLOAD ---"; ./iperf3 -c "$h" -p "$p" -P 4; } || echo "No local server found"
+```
+
+### Windows (PowerShell)
+
+Run from the directory containing `.\iperf3.exe`:
+
+```powershell
+$m=irm https://ipinfo.io/json; $s=irm https://export.iperf3serverlist.net/listed_iperf3_servers.json; $t=(@($s|?{$_.SITE -eq $m.city -and $_.COUNTRY -eq $m.country})+@($s|?{$_.COUNTRY -eq $m.country}))|select -f 1; if(-not $t){"No server found in $($m.country)";return}; $p=if($t.PORT){($t.PORT-split'-')[0]}else{5201}; "Server: $($t.'IP/HOST'):$p ($($t.SITE), $($t.COUNTRY))"; "--- DOWNLOAD ---"; .\iperf3.exe -c $t.'IP/HOST' -p $p -R -P 4; sleep 2; "--- UPLOAD ---"; .\iperf3.exe -c $t.'IP/HOST' -p $p -P 4
 ```
